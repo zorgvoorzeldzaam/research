@@ -47,3 +47,33 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   if (!list.querySelector('.event-card')) list.classList.add('is-empty');
 });
+
+// ===== SEMINAR SERIES: NEXT SESSION (first Wednesday, 15:00-16:00 Amsterdam) =====
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('[data-series-start]').forEach(card => {
+    const [sy, sm] = card.dataset.seriesStart.split('-').map(Number);
+    const [ey, em] = card.dataset.seriesEnd.split('-').map(Number);
+    const now = new Date();
+    let y = sy, m = sm;
+    while (y < ey || (y === ey && m <= em)) {
+      // first Wednesday of month m
+      const first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
+      const day = 1 + ((3 - first + 7) % 7);
+      // Amsterdam offset: summer time (UTC+2) roughly April-October, else UTC+1
+      const offset = (m >= 4 && m <= 10) ? 2 : 1;
+      const start = new Date(Date.UTC(y, m - 1, day, 15 - offset));
+      const end = new Date(Date.UTC(y, m - 1, day, 16 - offset));
+      if (end > now) {
+        const opts = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Amsterdam' };
+        card.querySelector('.next-en').textContent = start.toLocaleDateString('en-GB', opts) + ', 3:00 to 4:00 pm';
+        card.querySelector('.next-nl').textContent = start.toLocaleDateString('nl-NL', opts) + ', 15.00 tot 16.00 uur';
+        card.querySelector('.next-session').hidden = false;
+        return;
+      }
+      m++; if (m > 12) { m = 1; y++; }
+    }
+    const list = card.closest('.event-list');
+    card.remove(); // series finished
+    if (list && !list.querySelector('.event-card')) list.classList.add('is-empty');
+  });
+});
